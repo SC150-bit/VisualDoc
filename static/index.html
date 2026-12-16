@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualDoc – search the pictures in your documents</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2314202E'/><rect x='9' y='6' width='14' height='20' rx='1.5' fill='%23EEF1F4'/><rect x='13' y='13' width='8' height='6' fill='none' stroke='%23E5322D' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1F4; --sheet:#FBFCFD; --ink:#14202E; --ink-2:#4A5B6D; --line:#D3DAE2; --grid:#E1E7ED;
+  --blue:#1F4E8C; --red:#E5322D; --ok:#1E7A4F;
+  --font:"Bricolage Grotesque",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.5 var(--font);color:var(--ink);background:var(--paper)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--sheet)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px}
+.btn{border:1px solid var(--line);background:var(--sheet);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.primary:hover{background:#22344a}
+.btn:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:minmax(340px,480px) 1fr;height:calc(100vh - 62px)}
+.ask{padding:32px 28px;overflow:auto;border-right:1px solid var(--line);background:var(--sheet)}
+h1{font-size:clamp(30px,3.4vw,44px);line-height:1.04;letter-spacing:-.03em;margin:0 0 10px;font-weight:700}
+.lede{color:var(--ink-2);margin:0 0 24px;max-width:42ch}
+.search{display:flex;gap:8px;border:1.5px solid var(--ink);border-radius:12px;padding:6px;background:#fff}
+.search input{flex:1;border:0;outline:0;padding:10px 12px;background:transparent;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 26px}
+.chip{border:1px dashed var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:14px;color:var(--ink-2);cursor:pointer}
+.chip:hover{border-color:var(--blue);color:var(--blue)}
+.answer{border-left:3px solid var(--blue);padding:2px 0 2px 16px;margin-bottom:28px}
+.answer p{margin:0 0 8px}
+.answer.err{border-color:var(--red);color:#8c1d1a}
+.verified{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ok);font-weight:500;margin-top:4px}
+.verified.no{color:#9a6a00}
+.cite{font:500 12px var(--mono);background:var(--red);color:#fff;border:0;border-radius:4px;padding:1px 6px;margin:0 2px;cursor:pointer;vertical-align:1px}
+.cite:hover{background:#b9221e}
+.skeleton{height:12px;border-radius:6px;margin:10px 0;background:linear-gradient(90deg,var(--grid),#f4f6f8,var(--grid));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.status{color:var(--ink-2);font-size:14px;margin-bottom:6px}
+h2{font-size:15px;font-weight:700;margin:0 0 10px}
+.hit{display:grid;grid-template-columns:64px 1fr;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px;margin-bottom:8px;cursor:pointer}
+.hit:hover{border-color:var(--ink-2)}
+.hit[aria-current=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.hit img{width:64px;height:84px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
+.hit b{display:block;font-size:14px;line-height:1.25}
+.hit small{color:var(--ink-2);display:block;font-size:13px}
+.hit .tag{font:500 12px var(--mono);color:var(--red)}
+.bar{height:4px;border-radius:2px;background:var(--grid);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue)}
+/* light table */
+.table{position:relative;overflow:auto;padding:24px;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.tools{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tools .where{font-weight:500;margin-right:auto}
+.sheet{position:relative;display:inline-block;max-width:100%;background:#fff;box-shadow:0 1px 0 var(--line),0 12px 30px -12px rgba(20,32,46,.35);line-height:0}
+.sheet img{max-width:100%;max-height:calc(100vh - 150px);height:auto;display:block}
+.box{position:absolute;border:2.5px solid var(--red);background:rgba(229,50,45,.10);border-radius:3px;animation:mark .5s ease-out both}
+.box span{position:absolute;left:-2.5px;bottom:100%;margin-bottom:2px;background:var(--red);color:#fff;font:500 11px/1.3 var(--mono);padding:1px 6px;border-radius:3px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.heat{position:absolute;background:var(--red);pointer-events:none;mix-blend-mode:multiply}
+.markup-off .box,.markup-off .heat{display:none}
+@keyframes mark{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+.empty{display:grid;place-items:center;height:100%;min-height:320px;text-align:center;color:var(--ink-2)}
+.empty div{border:2px dashed var(--line);border-radius:12px;padding:36px 40px;max-width:380px;background:rgba(251,252,253,.7)}
+/* library */
+dialog{border:0;border-radius:14px;padding:0;width:min(520px,94vw);background:var(--sheet);color:var(--ink);box-shadow:0 30px 80px -20px rgba(20,32,46,.5)}
+dialog::backdrop{background:rgba(20,32,46,.45)}
+.lib{padding:22px}
+.lib header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--ink-2);cursor:pointer}
+.drop.over,.drop:hover{border-color:var(--blue);color:var(--blue)}
+.doc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.doc small{color:var(--ink-2)}
+.doc button{background:none;border:0;color:var(--red);cursor:pointer;font-size:14px}
+.job{margin:12px 0;font-size:14px}
+@media (max-width:860px){main{grid-template-columns:1fr;height:auto}.ask{border-right:0}.table{min-height:60vh}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#14202E"/><rect x="9" y="6" width="14" height="20" rx="1.5" fill="#EEF1F4"/><rect x="13" y="13" width="8" height="6" fill="none" stroke="#E5322D" stroke-width="2"/></svg>
+    VisualDoc
+  </div>
+  <button class="btn" id="openLib">Library <span id="libCount"></span></button>
+</div>
+
+<main>
+  <section class="ask">
+    <h1>Ask a question. Get the page, marked up.</h1>
+    <p class="lede">Search diagrams, tables and datasheets by what they show, not just the words printed on them.</p>
+    <form class="search" id="form">
+      <input id="q" autocomplete="off" placeholder="Where is the reset pin connected?" aria-label="Your question">
+      <button class="btn primary" id="go">Search pages</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <div id="out"></div>
+    <div id="hits"></div>
+  </section>
+
+  <section class="table" id="table">
+    <div class="empty"><div><b>Your answer appears here</b><br>The matching page is shown with the supporting region outlined in red.</div></div>
+  </section>
+</main>
+
+<dialog id="lib">
+  <div class="lib">
+    <header><h2 style="margin:0;font-size:20px">Document library</h2><button class="btn" id="closeLib">Close</button></header>
+    <div class="drop" id="drop" tabindex="0" role="button">Drop a PDF here or click to choose one<br><small>Up to 25 MB, first 40 pages are indexed</small></div>
+    <input type="file" id="file" accept="application/pdf" hidden>
+    <div class="job" id="job"></div>
+    <div id="docs"></div>
+  </div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S = {hits: [], sel: 0, token: sessionStorage.getItem('vd_token') || '', markup: true};
+
+async function api(path, opts = {}) {
+  const headers = {...(opts.headers || {})};
+  if (S.token) headers['x-admin-token'] = S.token;
+  const r = await fetch(path, {...opts, headers});
+  if (r.status === 401) {
+    const t = prompt('This action needs the admin token (ADMIN_TOKEN on the server).');
+    if (!t) throw new Error('Not authorised');
+    S.token = t; sessionStorage.setItem('vd_token', t);
+    return api(path, opts);
+  }
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m } catch {} throw new Error(m) }
+  return r.json();
+}
+
+/* ---------- search ---------- */
+$('#form').addEventListener('submit', e => { e.preventDefault(); search($('#q').value) });
+
+async function search(query) {
+  query = query.trim(); if (!query) return;
+  $('#q').value = query; $('#go').disabled = true;
+  $('#hits').innerHTML = '';
+  $('#out').innerHTML = '<div class="status">Finding the closest pages and reading them…</div><div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:70%"></div>';
+  try {
+    const d = await api('/api/search', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query, k: 4})});
+    S.hits = d.hits;
+    renderAnswer(d); renderHits();
+    const first = d.cited && d.cited.length ? d.cited[0] - 1 : 0;
+    select(Math.max(0, first));
+  } catch (err) {
+    $('#out').innerHTML = `<div class="answer err"><p>${esc(err.message)}</p></div>`;
+  } finally { $('#go').disabled = false }
+}
+
+function renderAnswer(d) {
+  const html = esc(d.answer).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n+/).map(p => `<p>${p}</p>`).join('')
+    .replace(/\[R(\d+)\]/g, '<button class="cite" data-r="$1" title="Show this page">R$1</button>');
+  const badge = d.verified
+    ? '<div class="verified">✓ Every citation matches a retrieved page</div>'
+    : '<div class="verified no">No page citations to verify. Treat this answer with care.</div>';
+  $('#out').innerHTML = `<div class="answer">${html}${badge}</div>`;
+  $('#out').querySelectorAll('.cite').forEach(b => b.onclick = () => select(+b.dataset.r - 1));
+}
+
+function renderHits() {
+  if (!S.hits.length) { $('#hits').innerHTML = ''; return }
+  const max = Math.max(...S.hits.map(h => h.score)) || 1;
+  $('#hits').innerHTML = '<h2>Retrieved pages</h2>' + S.hits.map((h, i) => `
+    <button class="hit" data-i="${i}">
+      <img src="${esc(h.image)}" alt="" loading="lazy">
+      <span><span class="tag">R${h.rank}</span> <b>${esc(h.title || 'Page ' + h.page)}</b>
+      <small>${esc(h.name)} · page ${h.page}</small>
+      <span class="bar"><i style="width:${Math.max(8, h.score / max * 100)}%"></i></span></span>
+    </button>`).join('');
+  $('#hits').querySelectorAll('.hit').forEach(b => b.onclick = () => select(+b.dataset.i));
+}
+
+function select(i) {
+  S.sel = i;
+  document.querySelectorAll('.hit').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i));
+  const h = S.hits[i]; if (!h) return;
+  const boxes = (h.boxes || []).map(b => {
+    const [y1, x1, y2, x2] = b.box;
+    return `<div class="box" style="top:${y1 / 10}%;left:${x1 / 10}%;height:${(y2 - y1) / 10}%;width:${(x2 - x1) / 10}%"><span>${esc(b.label)}</span></div>`;
+  }).join('');
+  const heat = (h.heat || []).map(c =>
+    `<div class="heat" style="left:${c.x * 100}%;top:${c.y * 100}%;width:${c.w * 100}%;height:${c.h * 100}%;opacity:${(0.12 + c.s * 0.4).toFixed(2)}"></div>`).join('');
+  $('#table').innerHTML = `
+    <div class="tools">
+      <span class="where">R${h.rank} · ${esc(h.name)}, page ${h.page}</span>
+      <button class="btn" id="prev" ${i === 0 ? 'disabled' : ''}>Previous</button>
+      <button class="btn" id="next" ${i === S.hits.length - 1 ? 'disabled' : ''}>Next</button>
+      <button class="btn" id="mk">${S.markup ? 'Hide' : 'Show'} markup</button>
+    </div>
+    <div class="sheet ${S.markup ? '' : 'markup-off'}"><img src="${esc(h.image)}" alt="${esc(h.title)}">${heat}${boxes}</div>`;
+  $('#prev').onclick = () => select(i - 1); $('#next').onclick = () => select(i + 1);
+  $('#mk').onclick = () => { S.markup = !S.markup; select(S.sel) };
+}
+
+/* ---------- library ---------- */
+async function loadDocs() {
+  try {
+    const docs = await api('/api/docs');
+    $('#libCount').textContent = docs.length ? `(${docs.length})` : '';
+    $('#docs').innerHTML = docs.length ? docs.map(d => `
+      <div class="doc"><div><b>${esc(d.name)}</b><br><small>${d.pages} pages indexed</small></div>
+      <button data-d="${esc(d.doc)}">Delete</button></div>`).join('')
+      : '<p style="color:var(--ink-2)">Nothing indexed yet. Upload a datasheet, report or manual.</p>';
+    $('#docs').querySelectorAll('button').forEach(b => b.onclick = async () => {
+      if (!confirm('Delete this document from the index?')) return;
+      await api('/api/docs/' + encodeURIComponent(b.dataset.d), {method: 'DELETE'}); loadDocs();
+    });
+    $('#chips').innerHTML = docs.length ? ['Where is the reset pin connected?', 'What is the maximum operating temperature?', 'Summarise the main table']
+      .map(t => `<button class="chip">${t}</button>`).join('') : '';
+    $('#chips').querySelectorAll('.chip').forEach(c => c.onclick = () => search(c.textContent));
+    return docs;
+  } catch (e) { $('#docs').textContent = e.message }
+}
+
+async function upload(file) {
+  if (!file) return;
+  const fd = new FormData(); fd.append('file', file);
+  try {
+    const {job} = await api('/api/upload', {method: 'POST', body: fd});
+    for (;;) {
+      const j = await api('/api/jobs/' + job);
+      $('#job').innerHTML = j.status === 'error' ? `<span style="color:var(--red)">Failed: ${esc(j.error)}</span>`
+        : j.status === 'done' ? '✓ Indexed' : `${esc(j.status)}… ${j.done}/${j.total || '?'}`;
+      if (j.status === 'done' || j.status === 'error') break;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    loadDocs();
+  } catch (e) { $('#job').innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>` }
+}
+const lib = $('#lib'), drop = $('#drop'), fileIn = $('#file');
+$('#openLib').onclick = () => { lib.showModal(); loadDocs() };
+$('#closeLib').onclick = () => lib.close();
+drop.onclick = () => fileIn.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') fileIn.click() };
+fileIn.onchange = () => upload(fileIn.files[0]);
+['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over') }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over') }));
+drop.addEventListener('drop', e => upload(e.dataTransfer.files[0]));
+
+loadDocs().then(d => { if (d && !d.length) lib.showModal() });
+</script>
+</body>
+</html>

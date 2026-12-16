@@ -1,0 +1,7 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+qdrant-client==1.12.1
+google-genai>=1.20.0
+pymupdf>=1.24.0
+numpy>=1.26

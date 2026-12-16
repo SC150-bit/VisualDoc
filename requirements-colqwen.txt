@@ -1,0 +1,6 @@
+# Only for BACKEND=colqwen (needs a GPU or lots of RAM; NOT for Render free tier)
+-r requirements.txt
+torch
+transformers
+pillow
+colpali-engine>=0.3.5
